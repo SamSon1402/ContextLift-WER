@@ -1,0 +1,15 @@
+# Medical FR domain glossary — terms only, no audio.
+dyspnée
+tachycardie
+bradycardie
+amoxicilline
+paracétamol
+électrocardiogramme
+posologie
+hypertension
+hypotension
+auscultation
+antibiotique
+anti-inflammatoire
+échographie
+ordonnance

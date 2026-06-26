@@ -1,0 +1,12 @@
+# Finance FR domain glossary.
+amortissement
+dépréciation
+capitalisation
+provisionnement
+titrisation
+rendement
+volatilité
+liquidité
+solvabilité
+endettement
+trésorerie

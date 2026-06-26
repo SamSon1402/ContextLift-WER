@@ -1,0 +1,10 @@
+{"id": "med-001", "reference": "le patient présente une dyspnée et une tachycardie", "generic_hypothesis": "le patient présente une dispnée et une tachi cardie"}
+{"id": "med-002", "reference": "on prescrit du paracétamol et de l'amoxicilline", "generic_hypothesis": "on prescrit du para cétamol et de l amoxi siline"}
+{"id": "med-003", "reference": "il faut réaliser un électrocardiogramme rapidement", "generic_hypothesis": "il faut réaliser un électro cardio gramme rapidement"}
+{"id": "med-004", "reference": "la posologie doit être adaptée à la fonction rénale", "generic_hypothesis": "la pause ologie doit être adaptée à la fonction rénale"}
+{"id": "med-005", "reference": "le patient souffre d'hypertension depuis plusieurs années", "generic_hypothesis": "le patient souffre dypertension depuis plusieurs années"}
+{"id": "med-006", "reference": "l'auscultation révèle une bradycardie modérée", "generic_hypothesis": "lauscultation révèle une bradi cardie modérée"}
+{"id": "med-007", "reference": "je vous donne une ordonnance pour un antibiotique", "generic_hypothesis": "je vous donne une ordonnance pour un anti biotique"}
+{"id": "med-008", "reference": "une échographie sera programmée la semaine prochaine", "generic_hypothesis": "une écho graphie sera programmée la semaine prochaine"}
+{"id": "med-009", "reference": "ce traitement est un anti-inflammatoire puissant", "generic_hypothesis": "ce traitement est un anti inflamatoire puissant"}
+{"id": "med-010", "reference": "on note une hypotension à l'arrivée aux urgences", "generic_hypothesis": "on note une ipotension à larrivée aux urgences"}

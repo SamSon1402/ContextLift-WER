@@ -1,0 +1,11 @@
+name: finance-fr
+domain: finance_fr
+glossary_path: data/domains/finance_fr.glossary.txt
+eval_path: data/eval/finance_fr.jsonl
+backend: replay        # replay (offline, deterministic) | whisper (real audio)
+whisper_model: small
+seed: 1337
+corrector:
+  accept_threshold: 0.80
+  margin: 0.04
+  max_span: 3

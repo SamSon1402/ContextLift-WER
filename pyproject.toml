@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "contextlift-wer"
+version = "0.1.0"
+description = "Text-only contextual adaptation for European-language ASR — recover domain jargon with no audio data and no fine-tuning."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Sameer M" }]
+keywords = ["asr", "speech-recognition", "contextual-biasing", "domain-adaptation", "wer", "french"]
+dependencies = ["pyyaml>=6.0"]
+
+[project.optional-dependencies]
+neural = ["torch>=2.1"]                 # PyTorch contextual adapter
+whisper = ["faster-whisper>=1.0"]       # real audio backend
+dev = ["pytest>=7.4"]
+
+[project.scripts]
+contextlift = "contextlift.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

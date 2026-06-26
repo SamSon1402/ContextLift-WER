@@ -1,0 +1,11 @@
+name: legal-fr
+domain: legal_fr
+glossary_path: data/domains/legal_fr.glossary.txt
+eval_path: data/eval/legal_fr.jsonl
+backend: replay        # replay (offline, deterministic) | whisper (real audio)
+whisper_model: small
+seed: 1337
+corrector:
+  accept_threshold: 0.80
+  margin: 0.04
+  max_span: 3

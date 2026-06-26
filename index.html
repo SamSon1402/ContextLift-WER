@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ContextLift-WER — Text-Based Domain Adaptation | Reson8</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#06090F; --surface:#0C121B; --elevated:#131D29; --hover:#1A2735;
+    --border:#22303F; --border-soft:#1A2531;
+    --signal:#3D8BFF; --aqua:#25E0C8; --pulse:#C9A8FF;
+    --signal-glow:rgba(61,139,255,.35); --aqua-glow:rgba(37,224,200,.30);
+    --text:#ECF3FA; --muted:#7E8C9B; --faint:#54616E;
+    --good:#34D399; --warn:#F5B544; --bad:#FF6B6B;
+    --grad:linear-gradient(110deg,#3D8BFF 0%,#25E0C8 100%);
+    --grad-soft:linear-gradient(110deg,rgba(61,139,255,.16),rgba(37,224,200,.10));
+    --display:'Space Grotesk',sans-serif; --body:'Inter',sans-serif; --mono:'JetBrains Mono',monospace;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{
+    font-family:var(--body); background:var(--ink); color:var(--text); min-height:100vh;
+    background-image:
+      radial-gradient(ellipse 60% 50% at 80% -5%, rgba(61,139,255,.12), transparent 60%),
+      radial-gradient(ellipse 50% 40% at 0% 100%, rgba(37,224,200,.08), transparent 60%);
+    -webkit-font-smoothing:antialiased;
+  }
+  ::-webkit-scrollbar{width:8px;height:8px}
+  ::-webkit-scrollbar-track{background:var(--ink)}
+  ::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+  ::-webkit-scrollbar-thumb:hover{background:var(--faint)}
+
+  /* Header */
+  .topbar{position:sticky;top:0;z-index:50;backdrop-filter:blur(18px);
+    background:linear-gradient(180deg,rgba(6,9,15,.92),rgba(6,9,15,.55));
+    border-bottom:1px solid var(--border-soft);padding:.85rem 1.6rem}
+  .topbar-in{max-width:1480px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:.7rem}
+  .mark{width:38px;height:38px;border-radius:10px;background:var(--grad);display:flex;align-items:center;justify-content:center;position:relative}
+  .mark svg{width:22px;height:22px}
+  .mark::after{content:'';position:absolute;inset:-3px;border-radius:13px;background:var(--grad);filter:blur(11px);opacity:.45;z-index:-1}
+  .brand-name{font-family:var(--display);font-weight:700;font-size:1.18rem;letter-spacing:-.01em}
+  .brand-sub{font-size:.62rem;color:var(--muted);letter-spacing:.22em;text-transform:uppercase;font-family:var(--mono)}
+  .pills{display:flex;gap:.45rem;flex-wrap:wrap}
+  .pill{font-family:var(--mono);font-size:.64rem;color:var(--muted);background:var(--surface);
+    border:1px solid var(--border);padding:.34rem .6rem;border-radius:7px}
+  .pill.eu{color:var(--aqua);border-color:rgba(37,224,200,.4);background:rgba(37,224,200,.08)}
+  .pill.live{color:var(--signal);border-color:rgba(61,139,255,.5);background:rgba(61,139,255,.1)}
+  .pill.live::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--signal);margin-right:6px;animation:blink 1.4s infinite}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
+
+  .wrap{max-width:1480px;margin:0 auto;padding:1.8rem 1.6rem 3rem}
+
+  /* Hero */
+  .hero{margin-bottom:1.6rem}
+  .eyebrow{font-family:var(--mono);font-size:.7rem;letter-spacing:.28em;text-transform:uppercase;color:var(--aqua);margin-bottom:.6rem}
+  .hero h1{font-family:var(--display);font-weight:700;font-size:clamp(1.7rem,3.6vw,2.7rem);line-height:1.05;letter-spacing:-.02em;max-width:20ch}
+  .hero h1 .grad{background:var(--grad);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+  .hero p{color:var(--muted);font-size:1.02rem;margin-top:.7rem;max-width:62ch;line-height:1.55}
+
+  /* Layout */
+  .grid{display:grid;grid-template-columns:1fr 360px;gap:1.15rem;margin-top:1.4rem}
+  @media(max-width:1080px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden}
+  .card-h{padding:.9rem 1.15rem;border-bottom:1px solid var(--border-soft);display:flex;align-items:center;justify-content:space-between;gap:.6rem}
+  .card-t{font-family:var(--display);font-weight:600;font-size:.95rem;display:flex;align-items:center;gap:.55rem}
+  .card-t .dot{width:7px;height:7px;border-radius:50%;background:var(--grad)}
+  .card-b{padding:1.15rem}
+  .hint{font-family:var(--mono);font-size:.66rem;color:var(--faint)}
+
+  /* Domain tabs */
+  .tabs{display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:1.05rem}
+  .tab{font-family:var(--body);font-weight:500;font-size:.82rem;color:var(--muted);background:var(--elevated);
+    border:1px solid var(--border);border-radius:10px;padding:.55rem .9rem;cursor:pointer;transition:.18s;display:flex;align-items:center;gap:.45rem}
+  .tab:hover{border-color:var(--signal);color:var(--text)}
+  .tab.on{background:var(--grad-soft);border-color:var(--signal);color:var(--text)}
+  .tab .ico{font-size:.95rem}
+
+  /* Waveform */
+  .wave{height:64px;display:flex;align-items:center;gap:3px;padding:0 4px;margin-bottom:1rem;border-radius:12px;background:var(--ink);border:1px solid var(--border-soft);overflow:hidden}
+  .wave .bar{flex:1;min-width:2px;border-radius:2px;background:linear-gradient(180deg,var(--signal),var(--aqua));opacity:.5;height:10%;transition:height .12s ease,opacity .12s}
+
+  /* Transcript */
+  .transcript{background:var(--ink);border:1px solid var(--border-soft);border-radius:12px;padding:1.1rem 1.2rem;min-height:168px;font-size:1.12rem;line-height:1.95;letter-spacing:.005em}
+  .tok{display:inline;transition:.2s}
+  .tok.pending{color:var(--faint)}
+  .tok.normal{color:var(--text)}
+  .tok.wrong{color:var(--bad);text-decoration:line-through;text-decoration-color:rgba(255,107,107,.55)}
+  .tok.fixed{color:var(--aqua);font-weight:600;background:rgba(37,224,200,.10);border-radius:5px;padding:0 4px;box-shadow:0 0 0 1px rgba(37,224,200,.25)}
+  .tok.fresh{animation:pop .32s ease}
+  @keyframes pop{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
+  .caret{display:inline-block;width:2px;height:1.15em;background:var(--signal);vertical-align:-2px;margin-left:1px;animation:blink 1s steps(1) infinite}
+
+  /* Controls */
+  .controls{display:flex;gap:.55rem;margin-top:1rem;flex-wrap:wrap}
+  .btn{font-family:var(--body);font-weight:600;font-size:.84rem;border-radius:11px;padding:.66rem 1.05rem;cursor:pointer;
+    border:1px solid var(--border);background:var(--elevated);color:var(--text);transition:.18s;display:flex;align-items:center;gap:.5rem}
+  .btn:hover{border-color:var(--signal);background:var(--hover)}
+  .btn.primary{background:var(--grad);border:none;color:#04121f}
+  .btn.primary:hover{filter:brightness(1.07)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+
+  /* Context toggle */
+  .ctx-row{display:flex;align-items:center;justify-content:space-between;gap:1rem;background:var(--elevated);border:1px solid var(--border);border-radius:12px;padding:.8rem 1rem;margin-top:1rem}
+  .ctx-row .lab{font-size:.86rem;font-weight:600}
+  .ctx-row .desc{font-size:.72rem;color:var(--muted);margin-top:2px}
+  .switch{width:48px;height:27px;border-radius:20px;background:var(--border);position:relative;cursor:pointer;transition:.2s;flex-shrink:0}
+  .switch.on{background:var(--grad)}
+  .switch .knob{position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;background:#fff;transition:.2s}
+  .switch.on .knob{left:24px}
+
+  /* Sidebar */
+  .side{display:flex;flex-direction:column;gap:1.15rem}
+  .ctx-doc{background:var(--ink);border:1px solid var(--border-soft);border-radius:12px;padding:.9rem;font-family:var(--mono);font-size:.74rem}
+  .ctx-doc .meta{color:var(--faint);margin-bottom:.6rem;display:flex;justify-content:space-between}
+  .terms{display:flex;flex-wrap:wrap;gap:.35rem}
+  .term{background:rgba(61,139,255,.1);border:1px solid rgba(61,139,255,.3);color:#a9c9ff;padding:.2rem .5rem;border-radius:6px;font-size:.7rem}
+
+  .wer-wrap{display:grid;grid-template-columns:1fr 1fr;gap:.7rem}
+  .wer{background:var(--ink);border:1px solid var(--border-soft);border-radius:12px;padding:.9rem;text-align:center}
+  .wer .who{font-size:.66rem;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:.35rem}
+  .wer .v{font-family:var(--mono);font-weight:600;font-size:1.85rem}
+  .wer.generic .v{color:var(--bad)}
+  .wer.reson8 .v{color:var(--aqua)}
+  .wer .unit{font-size:.85rem;color:var(--faint)}
+  .delta{text-align:center;font-family:var(--mono);font-size:.74rem;color:var(--good);margin-top:.7rem}
+
+  .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:.55rem}
+  .metric{background:var(--ink);border:1px solid var(--border-soft);border-radius:11px;padding:.7rem .5rem;text-align:center}
+  .metric .v{font-family:var(--mono);font-weight:600;font-size:1.12rem;color:var(--signal)}
+  .metric .l{font-size:.6rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-top:3px}
+
+  .foot{max-width:1480px;margin:1.6rem auto 0;padding:0 1.6rem;color:var(--faint);font-family:var(--mono);font-size:.68rem;display:flex;gap:1.2rem;flex-wrap:wrap;align-items:center}
+  .foot .sep{opacity:.4}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand">
+      <div class="mark">
+        <svg viewBox="0 0 24 24" fill="none"><g stroke="#04121f" stroke-width="2.1" stroke-linecap="round">
+          <line x1="3" y1="12" x2="3" y2="12"/><line x1="7" y1="8" x2="7" y2="16"/>
+          <line x1="11" y1="4" x2="11" y2="20"/><line x1="15" y1="7" x2="15" y2="17"/>
+          <line x1="19" y1="10" x2="19" y2="14"/></g></svg>
+      </div>
+      <div>
+        <div class="brand-name">Reson8 · ContextLift-WER</div>
+        <div class="brand-sub">Text-based domain adaptation</div>
+      </div>
+    </div>
+    <div class="pills">
+      <span class="pill live">streaming</span>
+      <span class="pill eu">EU-native · 0 audio retained</span>
+      <span class="pill">≤60s adaptation</span>
+      <span class="pill">no fine-tuning</span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="hero">
+    <div class="eyebrow">Hyper-custom speech · your language, your jargon</div>
+    <h1>Watch jargon get <span class="grad">corrected in real time</span> — from text context alone.</h1>
+    <p>Reson8 adapts to a domain by reading text — a glossary, a document, a calendar — up to 1M tokens, with no audio data and no fine-tuning. Toggle the domain context below and watch the same audio decode differently: a generic engine guesses, Reson8 listens.</p>
+  </div>
+
+  <div class="tabs" id="tabs"></div>
+
+  <div class="grid">
+    <div class="card">
+      <div class="card-h">
+        <div class="card-t"><span class="dot"></span>Streaming decode · <span id="langLabel" style="color:var(--muted);font-weight:500"></span></div>
+        <span class="hint" id="modelTag">parakeet-eu-rt · adapter v3</span>
+      </div>
+      <div class="card-b">
+        <div class="wave" id="wave"></div>
+        <div class="transcript" id="transcript"><span class="tok pending">Press “Run decode” to stream the audio…</span></div>
+
+        <div class="ctx-row">
+          <div>
+            <div class="lab">Domain context</div>
+            <div class="desc" id="ctxDesc">Inject the domain glossary as text. No audio, no training.</div>
+          </div>
+          <div class="switch on" id="ctxSwitch" role="switch" aria-checked="true" tabindex="0"><div class="knob"></div></div>
+        </div>
+
+        <div class="controls">
+          <button class="btn primary" id="runBtn">▶ Run decode</button>
+          <button class="btn" id="resetBtn">↺ Reset</button>
+          <span style="flex:1"></span>
+          <span class="hint" id="status">idle</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="side">
+      <div class="card">
+        <div class="card-h"><div class="card-t"><span class="dot"></span>Accuracy on jargon</div></div>
+        <div class="card-b">
+          <div class="wer-wrap">
+            <div class="wer generic"><div class="who">Generic ASR</div><div class="v"><span id="werGeneric">—</span><span class="unit">%</span></div></div>
+            <div class="wer reson8"><div class="who">Reson8</div><div class="v"><span id="werReson8">—</span><span class="unit">%</span></div></div>
+          </div>
+          <div class="delta" id="delta">run a decode to compare WER</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><div class="card-t"><span class="dot"></span>Injected context</div><span class="hint" id="tokCount">0 tokens</span></div>
+        <div class="card-b">
+          <div class="ctx-doc">
+            <div class="meta"><span id="ctxName">—</span><span>text · no audio</span></div>
+            <div class="terms" id="terms"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><div class="card-t"><span class="dot"></span>Run telemetry</div></div>
+        <div class="card-b">
+          <div class="metrics">
+            <div class="metric"><div class="v" id="mLat">—</div><div class="l">latency ms</div></div>
+            <div class="metric"><div class="v" id="mAdapt">—</div><div class="l">adapt s</div></div>
+            <div class="metric"><div class="v" id="mFixed">0</div><div class="l">terms fixed</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="foot">
+  <span>ContextLift-WER · demo for Reson8</span><span class="sep">/</span>
+  <span>Numbers are illustrative — pair with a real WER benchmark repo.</span><span class="sep">/</span>
+  <span>EU GPUs · zero audio retention</span>
+</div>
+
+<script>
+/* ---- Domain data: each script token can be a jargon term with a generic mis-hearing ---- */
+const DOMAINS = {
+  health:{
+    label:'Healthcare · FR', icon:'🩺', name:'medical_fr.glossary',
+    desc:'Drug names, clinical shorthand, specialty terms — injected as text.',
+    terms:['dyspnée','tachycardie','amoxicilline','paracétamol','électrocardiogramme','posologie','hypertension','bradycardie'],
+    tokenCount:'8.4k',
+    script:[
+      ['Le',0],['patient',0],['présente',0],['une',0],['dyspnée',1,'dix p. nez'],['et',0],['une',0],
+      ['tachycardie',1,'tatie cardie'],['.',0],['On',0],['prescrit',0],['du',0],['paracétamol',1,'para set à moelle'],
+      ['et',0],['de',0],["l'",0],['amoxicilline',1,'à moi si Coline'],['après',0],["l'",0],
+      ['électrocardiogramme',1,'électro cardio gramme'],['.',0]
+    ]
+  },
+  legal:{
+    label:'Legal · FR', icon:'⚖️', name:'legal_fr.glossary',
+    desc:'Firm-specific language, contractual and jurisdiction terms.',
+    terms:['nantissement','usufruit','prud’hommes','jurisprudence','débouté','assignation','nue-propriété'],
+    tokenCount:'6.1k',
+    script:[
+      ['Le',0],['conseil',0],['invoque',0],['la',0],['jurisprudence',1,'juris prudence'],['de',0],['la',0],
+      ['cour',0],['sur',0],['le',0],['nantissement',1,'nantis ment'],['et',0],["l'",0],['usufruit',1,'usus fruit'],['.',0],
+      ['Le',0],['demandeur',0],['a',0],['été',0],['débouté',1,'des bouteilles'],['après',0],
+      ["l'",0],['assignation',1,'à signer Nation'],['.',0]
+    ]
+  },
+  finance:{
+    label:'Finance · FR', icon:'📈', name:'finance_fr.glossary',
+    desc:'Tickers, entities, numbers — high precision required.',
+    terms:['EBITDA','capitalisation','amortissement','dépréciation','BNP Paribas','CAC 40','dividende'],
+    tokenCount:'5.3k',
+    script:[
+      ["L'",0],['EBITDA',1,'e bit da'],['progresse',0],['et',0],['la',0],['capitalisation',1,'capita lisation'],
+      ['de',0],['BNP Paribas',1,'BNP pari bas'],['dépasse',0],['le',0],['CAC 40',1,'casse quarante'],['.',0],
+      ["L'",0],['amortissement',1,'à mort tissement'],['compense',0],['la',0],['dépréciation',1,'des prés salés'],
+      ['du',0],['dividende',1,'dit vide ende'],['.',0]
+    ]
+  },
+  support:{
+    label:'Customer service · FR', icon:'🎧', name:'support_fr.glossary',
+    desc:'Product names, SKUs, brand-specific vocabulary.',
+    terms:['Zendesk','rétrofacturation','SKU','onboarding','rétention','SLA','escalade'],
+    tokenCount:'4.0k',
+    script:[
+      ['Le',0],['client',0],['signale',0],['une',0],['rétrofacturation',1,'rétro facturation'],['sur',0],['son',0],
+      ['SKU',1,'esquéou'],['dans',0],['Zendesk',1,'zen desque'],['.',0],['On',0],['relance',0],
+      ["l'",0],['onboarding',1,'on bord ding'],['avant',0],["l'",0],['escalade',1,'est-ce que l’ad'],
+      ['selon',0],['le',0],['SLA',1,'esselea'],['.',0]
+    ]
+  }
+};
+
+let domainKey='health';
+let ctxOn=true;
+let running=false;
+
+const el=id=>document.getElementById(id);
+const transcript=el('transcript'), wave=el('wave');
+
+/* build waveform bars */
+const BARS=56;
+for(let i=0;i<BARS;i++){const b=document.createElement('div');b.className='bar';wave.appendChild(b);}
+const bars=[...wave.children];
+let waveTimer=null;
+function animateWave(on){
+  if(on){ if(waveTimer)return;
+    waveTimer=setInterval(()=>bars.forEach(b=>{
+      const h=12+Math.random()*Math.random()*92; b.style.height=h+'%'; b.style.opacity=(.35+h/160).toFixed(2);
+    }),90);
+  } else { clearInterval(waveTimer);waveTimer=null; bars.forEach(b=>{b.style.height='10%';b.style.opacity=.4;}); }
+}
+animateWave(false);
+
+/* tabs */
+const tabsEl=el('tabs');
+Object.entries(DOMAINS).forEach(([k,d])=>{
+  const t=document.createElement('div');
+  t.className='tab'+(k===domainKey?' on':''); t.dataset.k=k;
+  t.innerHTML=`<span class="ico">${d.icon}</span>${d.label}`;
+  t.onclick=()=>{ if(running)return; domainKey=k; document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.dataset.k===k)); loadDomain(); };
+  tabsEl.appendChild(t);
+});
+
+function loadDomain(){
+  const d=DOMAINS[domainKey];
+  el('langLabel').textContent=d.label;
+  el('ctxDesc').textContent=d.desc;
+  el('ctxName').textContent=d.name;
+  el('tokCount').textContent=d.tokenCount+' tokens';
+  el('terms').innerHTML=d.terms.map(t=>`<span class="term">${t}</span>`).join('');
+  resetRun();
+}
+
+/* context switch */
+const sw=el('ctxSwitch');
+function setCtx(v){ ctxOn=v; sw.classList.toggle('on',v); sw.setAttribute('aria-checked',v); }
+sw.onclick=()=>{ if(running)return; setCtx(!ctxOn); };
+sw.onkeydown=e=>{ if((e.key===' '||e.key==='Enter')&&!running){e.preventDefault();setCtx(!ctxOn);} };
+
+/* reset */
+function resetRun(){
+  transcript.innerHTML='<span class="tok pending">Press “Run decode” to stream the audio…</span>';
+  el('werGeneric').textContent='—'; el('werReson8').textContent='—';
+  el('delta').textContent='run a decode to compare WER';
+  el('delta').style.color='var(--good)';
+  el('mLat').textContent='—'; el('mAdapt').textContent='—'; el('mFixed').textContent='0';
+  el('status').textContent='idle';
+}
+el('resetBtn').onclick=()=>{ if(running)return; resetRun(); };
+
+/* run decode */
+el('runBtn').onclick=runDecode;
+function runDecode(){
+  if(running)return; running=true;
+  const d=DOMAINS[domainKey];
+  el('runBtn').disabled=true; el('resetBtn').disabled=true;
+  el('status').textContent=ctxOn?'adapting context…':'decoding (no context)…';
+  transcript.innerHTML=''; animateWave(true);
+
+  // telemetry
+  el('mLat').textContent=(ctxOn?(78+Math.floor(Math.random()*22)):(74+Math.floor(Math.random()*20)));
+  el('mAdapt').textContent=ctxOn?(Math.random()*0.6+0.3).toFixed(1):'0.0';
+  let fixed=0;
+
+  let i=0;
+  const caret=document.createElement('span');caret.className='caret';
+  function step(){
+    if(i>0){const prev=transcript.querySelector('.fresh');if(prev)prev.classList.remove('fresh');}
+    if(i>=d.script.length){ finish(d,fixed); return; }
+    const [word,isJargon,generic]=d.script[i];
+    const span=document.createElement('span');
+    span.className='tok fresh ';
+    const needsSpace = i>0 && !/^[’'.,]/.test(word) && !/[’']$/.test(d.script[i-1][0]);
+    let text=word;
+    if(isJargon){
+      if(ctxOn){ span.className+='fixed'; fixed++; el('mFixed').textContent=fixed; }
+      else { span.className+='wrong'; text=generic; }
+    } else { span.className+='normal'; }
+    span.textContent=(needsSpace?' ':'')+text;
+    transcript.appendChild(span); transcript.appendChild(caret);
+    i++;
+    setTimeout(step, 70+Math.random()*90);
+  }
+  step();
+}
+
+function finish(d,fixed){
+  const caret=transcript.querySelector('.caret'); if(caret)caret.remove();
+  animateWave(false);
+  const total=d.script.filter(t=>t[0].length>1).length; // count "words" (skip punctuation tokens)
+  const jargon=d.script.filter(t=>t[1]===1).length;
+  // generic engine: all jargon wrong + a little noise; reson8: ~0
+  const genErr=jargon + (Math.random()<0.5?1:0);
+  const r8Err=ctxOn?(Math.random()<0.25?1:0):genErr;
+  const genWer=(genErr/total*100);
+  const r8Wer=(r8Err/total*100);
+  el('werGeneric').textContent=genWer.toFixed(1);
+  el('werReson8').textContent=r8Wer.toFixed(1);
+  const drop=(genWer-r8Wer);
+  if(ctxOn){
+    el('delta').textContent=`▼ ${drop.toFixed(1)} pts lower WER · ${fixed} jargon terms recovered`;
+    el('delta').style.color='var(--good)';
+  } else {
+    el('delta').textContent='context OFF — jargon mis-recognised, like a generic engine';
+    el('delta').style.color='var(--bad)';
+  }
+  el('status').textContent='done';
+  el('runBtn').disabled=false; el('resetBtn').disabled=false; running=false;
+}
+
+loadDomain();
+</script>
+</body>
+</html>
